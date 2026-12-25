@@ -7,6 +7,7 @@ import {
   readSettings,
   resolveAppPaths,
   revokeAllSessions,
+  startUpkeep,
   useNetworkTransport,
   type AppContext,
   type Logger,
@@ -31,6 +32,7 @@ import type { FastifyInstance } from 'fastify';
 let context: AppContext | null = null;
 let service: FastifyInstance | null = null;
 let mainWindow: BrowserWindow | null = null;
+let upkeep: { stop(): void } | null = null;
 let serviceUrl: string | null = null;
 
 /**
@@ -274,6 +276,8 @@ function buildMenu(): void {
  * normal exit a clean one.
  */
 async function shutdown(): Promise<void> {
+  upkeep?.stop();
+  upkeep = null;
   if (service !== null) {
     await service.close();
     service = null;
@@ -328,6 +332,11 @@ if (!app.requestSingleInstanceLock()) {
         // only moment it can be relied on.
         endEverySession(logger, 'startup');
         watchForBeingLeftAlone(logger);
+
+        // The daily copy and the exchange with the online library, on their
+        // own. This computer is the only place a month of work exists until
+        // one of them runs.
+        if (context !== null) upkeep = startUpkeep(context, logger);
 
         buildMenu();
         mainWindow = createWindow(serviceUrl);

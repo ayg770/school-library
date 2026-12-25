@@ -22,6 +22,14 @@ export interface AppSettings {
    * the session, and the next person types their code.
    */
   readonly lock_when_unattended: boolean;
+  /**
+   * Exchange with the online library on a schedule, not only on a button.
+   *
+   * A month of use settled this: the library catalogued, counted and lent
+   * every week, and the online copy stood still for three weeks because
+   * syncing only happened when somebody opened the screen and pressed it.
+   */
+  readonly automatic_sync_enabled: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -36,6 +44,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   // On by default, including for a library upgrading into it: a shared
   // computer that stays signed in is the state worth changing.
   lock_when_unattended: true,
+  automatic_sync_enabled: true,
 };
 
 const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS) as Array<keyof AppSettings>;

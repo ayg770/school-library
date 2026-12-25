@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { api, formatDate, plural, type DashboardSummary, type Loan, type Role } from '../api.js';
+import {
+  api,
+  formatDate,
+  plural,
+  type DashboardSummary,
+  type Loan,
+  type Role,
+  type SyncStatus,
+} from '../api.js';
 import { Notice } from '../components/Notice.js';
 
 interface HomeScreenProps {
@@ -21,6 +29,7 @@ interface HomeScreenProps {
 export function HomeScreen({ displayName, role, onGo }: HomeScreenProps): JSX.Element {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [overdue, setOverdue] = useState<Loan[]>([]);
+  const [sync, setSync] = useState<SyncStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,13 +37,16 @@ export function HomeScreen({ displayName, role, onGo }: HomeScreenProps): JSX.El
 
     void (async () => {
       try {
-        const [dashboard, loans] = await Promise.all([
+        const [dashboard, loans, status] = await Promise.all([
           api.dashboard(),
           api.listLoans({ status: 'overdue' }),
+          // Not fatal if it fails: the home screen is about today's books.
+          api.syncStatus().catch(() => null),
         ]);
         if (cancelled) return;
         setSummary(dashboard);
         setOverdue(loans.items.slice(0, 8));
+        setSync(status);
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : 'טעינת המצב נכשלה');
       }
@@ -55,6 +67,8 @@ export function HomeScreen({ displayName, role, onGo }: HomeScreenProps): JSX.El
       </div>
 
       {error !== null && <Notice kind="error">{error}</Notice>}
+
+      <StaleSync status={sync} onGo={onGo} />
 
       {/*
         What the volunteers came to do, before anything else.
@@ -171,5 +185,47 @@ export function HomeScreen({ displayName, role, onGo }: HomeScreenProps): JSX.El
         )}
       </section>
     </>
+  );
+}
+
+/**
+ * Says so when the work has not left this computer for a while.
+ *
+ * The library worked for three weeks without the online copy moving, and
+ * nothing on any screen said so. The exchange runs on its own now, but a
+ * filter, a dead connection or a signed-out account can still stop it — and
+ * the whole point is that somebody notices on the first day rather than the
+ * twenty-first.
+ *
+ * Quiet until it matters: nothing is drawn while the sync is recent, and
+ * nothing at all on a computer that was never connected, which is a library
+ * working offline by choice rather than one with a problem.
+ */
+function StaleSync({
+  status,
+  onGo,
+}: {
+  readonly status: SyncStatus | null;
+  readonly onGo: (screen: string) => void;
+}): JSX.Element | null {
+  if (status === null || !status.connected) return null;
+
+  const last = status.lastPushedAt ?? status.lastPulledAt;
+  const days = last === null ? null : Math.floor((Date.now() - Date.parse(last)) / 86_400_000);
+  if (days !== null && days < 3) return null;
+
+  const waiting = status.waitingToSend + status.catalogueWaitingToSend;
+
+  return (
+    <Notice kind="warn">
+      <strong>
+        {days === null ? 'העבודה עוד לא נשלחה לאונליין.' : `הסנכרון האחרון היה לפני ${days} ימים.`}
+      </strong>{' '}
+      {waiting > 0 && `${waiting.toLocaleString('he-IL')} רשומות ממתינות לשליחה. `}
+      התוכנה מסנכרנת מעצמה, אז אם זה לא קורה — כנראה החיבור נותק.{' '}
+      <button type="button" className="btn btn-link" onClick={() => onGo('sync')}>
+        פתח את מסך הסנכרון
+      </button>
+    </Notice>
   );
 }

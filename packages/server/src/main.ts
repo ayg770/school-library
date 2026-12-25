@@ -1,4 +1,4 @@
-import { createAppContext, createLogger, resolveAppPaths } from '@school-library/core';
+import { createAppContext, createLogger, resolveAppPaths, startUpkeep } from '@school-library/core';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 
@@ -25,8 +25,14 @@ async function main(): Promise<void> {
     trustProxy: config.trustProxy,
   });
 
+  // The daily backup and the exchange with the online library. Started here
+  // rather than inside `buildApp`, so the test suite — which builds the
+  // application hundreds of times — never starts a timer.
+  const upkeep = startUpkeep(context, logger);
+
   const shutdown = async (signal: string): Promise<void> => {
     logger.info({ signal }, 'Shutting down');
+    upkeep.stop();
     await app.close();
     context.close();
     process.exit(0);

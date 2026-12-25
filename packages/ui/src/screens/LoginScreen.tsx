@@ -56,8 +56,16 @@ export function LoginScreen({ setupRequired, onSignedIn }: LoginScreenProps): JS
       .then((reply) => {
         if (!live) return;
         setPeople(reply.items);
-        // One librarian and nobody else: a list of one is a step for nothing.
-        if (reply.items.length === 1) setChosen(reply.items[0] ?? null);
+        // One librarian and nobody else: a list of one is a step for nothing,
+        // so the code is asked for straight away.
+        //
+        // Through `pick`, not by setting the chosen name alone: the name is
+        // also what gets sent. Setting one without the other skipped the list
+        // and then signed in with an empty username — which is to say a
+        // library with a single account could not get in at all, the state
+        // every new installation is in on its second morning.
+        const only = reply.items.length === 1 ? reply.items[0] : undefined;
+        if (only !== undefined) pick(only);
         if (reply.items.length === 0) setTypeName(true);
       })
       .catch(() => {
