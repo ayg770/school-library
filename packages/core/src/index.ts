@@ -244,6 +244,9 @@ export {
   type StaffProgress,
 } from './domain/progress.js';
 
+// --- The work nobody remembers to do ---
+export { startUpkeep, type Upkeep, type UpkeepOptions } from './upkeep.js';
+
 // --- Home screen ---
 export { getDashboardSummary, type DashboardSummary } from './domain/dashboard.js';
 export { intakeCopy, type IntakeInput, type IntakeResult } from './domain/intake.js';
