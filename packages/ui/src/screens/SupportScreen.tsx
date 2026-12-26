@@ -49,17 +49,17 @@ export function SupportScreen({ isAdmin }: { readonly isAdmin: boolean }): JSX.E
   }
 
   /**
-   * Turns the automatic lock on or off.
+   * Saves one of the switches on this screen.
    *
    * The screen holds the whole system-info object, so the reply's settings
-   * are folded back into it rather than the switch keeping a copy that could
-   * drift from what the service actually stored.
+   * are folded back into it rather than each switch keeping a copy that
+   * could drift from what the service actually stored.
    */
-  async function setLock(value: boolean): Promise<void> {
+  async function save(change: Parameters<typeof api.updateSettings>[0]): Promise<void> {
     setLockBusy(true);
     setLockProblem(null);
     try {
-      const reply = await api.updateSettings({ lockWhenUnattended: value });
+      const reply = await api.updateSettings(change);
       setInfo((current) => (current === null ? current : { ...current, settings: reply.settings }));
     } catch (cause) {
       setLockProblem(cause instanceof ApiError ? cause.message : 'שמירת ההגדרה נכשלה.');
@@ -265,6 +265,46 @@ export function SupportScreen({ isAdmin }: { readonly isAdmin: boolean }): JSX.E
             </dl>
           </section>
 
+          {/* Two copies of a month's work, both taken without anyone
+              remembering to ask for them. */}
+          <section className="card">
+            <h2>שמירה אוטומטית</h2>
+            <p className="hint" style={{ marginTop: 0 }}>
+              הספרייה שומרת על עצמה: עותק של כל הנתונים נשמר פעם ביום על המחשב, והעבודה
+              נשלחת לאונליין כמה פעמים ביום. שתיהן רצות בשקט ברקע — אין מה ללחוץ ואין מה לזכור.
+            </p>
+
+            {lockProblem !== null && <Notice kind="error">{lockProblem}</Notice>}
+
+            <div className="checkbox-field">
+              <input
+                id="automatic-backup"
+                type="checkbox"
+                checked={info.settings.automatic_backup_enabled}
+                disabled={!isAdmin || lockBusy}
+                onChange={(event) => void save({ automaticBackupEnabled: event.target.checked })}
+              />
+              <label htmlFor="automatic-backup">💾 גיבוי יומי של כל הנתונים</label>
+            </div>
+
+            <div className="checkbox-field">
+              <input
+                id="automatic-sync"
+                type="checkbox"
+                checked={info.settings.automatic_sync_enabled}
+                disabled={!isAdmin || lockBusy}
+                onChange={(event) => void save({ automaticSyncEnabled: event.target.checked })}
+              />
+              <label htmlFor="automatic-sync">☁️ סנכרון אוטומטי עם האונליין</label>
+            </div>
+
+            <p className="hint" style={{ marginBottom: 0 }}>
+              {isAdmin
+                ? 'מחשב שאינו מחובר לאונליין פשוט לא מסנכרן — זו לא שגיאה. הגיבוי נשמר תמיד, גם בלי אינטרנט.'
+                : 'רק מנהל מערכת יכול לשנות את ההגדרות האלה.'}
+            </p>
+          </section>
+
           {/* The one setting that is a decision about the room this computer
               stands in rather than about how the library lends books. */}
           <section className="card">
@@ -274,15 +314,13 @@ export function SupportScreen({ isAdmin }: { readonly isAdmin: boolean }): JSX.E
               נעילת Windows או סגירת התוכנה מנתקת את כולם — והבא בתור מקליד את הקוד שלו.
             </p>
 
-            {lockProblem !== null && <Notice kind="error">{lockProblem}</Notice>}
-
             <div className="checkbox-field">
               <input
                 id="lock-when-unattended"
                 type="checkbox"
                 checked={info.settings.lock_when_unattended}
                 disabled={!isAdmin || lockBusy}
-                onChange={(event) => void setLock(event.target.checked)}
+                onChange={(event) => void save({ lockWhenUnattended: event.target.checked })}
               />
               <label htmlFor="lock-when-unattended">
                 נעל את התוכנה בנעילת Windows ובסגירתה

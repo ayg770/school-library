@@ -863,6 +863,12 @@ table.data td.num {
   border-color: color-mix(in srgb, var(--error) 25%, transparent);
 }
 
+.notice-warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-color: color-mix(in srgb, var(--warn) 25%, transparent);
+}
+
 .notice-ok {
   color: var(--ok);
   background: var(--ok-soft);
@@ -1328,10 +1334,13 @@ table.data td.sample {
 .big-action:active { transform: translateY(0); }
 .big-action:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 
-.big-action-lend { background: #1c4f8f; }
-.big-action-lend:hover { background: #17427a; }
-.big-action-return { background: #12703f; }
-.big-action-return:hover { background: #0e5c34; }
+/* The colours of their own areas: lending is green everywhere else in the
+   program, returning teal. These two kept the blue of the theme before the
+   redesign, which is the one place on the home screen it survived. */
+.big-action-lend { background: #1f7a3d; }
+.big-action-lend:hover { background: #186330; }
+.big-action-return { background: #0f8f80; }
+.big-action-return:hover { background: #0b7366; }
 
 .big-action-icon { font-size: 2.6rem; line-height: 1; }
 .big-action-title { font-size: 1.9rem; font-weight: 700; }

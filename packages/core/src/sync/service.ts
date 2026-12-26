@@ -97,7 +97,29 @@ export function disconnectSync(db: Db): SyncStatus {
  * A failure is recorded before it is thrown, so the sync screen can say what
  * went wrong last time even after the message that reported it has gone.
  */
+/**
+ * The exchange currently in flight, if there is one.
+ *
+ * Syncing happens on a schedule now as well as on a button, so the two can
+ * land together: a librarian pressing "סנכרן" while the half-hourly check is
+ * already running used to start a second exchange against the same rows. The
+ * second caller waits for the first and is given its report, which is also
+ * the honest answer to "what happened when I pressed it".
+ */
+let inFlight: Promise<SyncReport> | null = null;
+
 export async function synchronise(db: Db): Promise<SyncReport> {
+  if (inFlight !== null) return inFlight;
+
+  inFlight = exchange(db);
+  try {
+    return await inFlight;
+  } finally {
+    inFlight = null;
+  }
+}
+
+async function exchange(db: Db): Promise<SyncReport> {
   const state = readSyncState(db);
   if (state.refreshToken === null) {
     throw new DomainError('VALIDATION', 'המחשב עדיין לא מחובר לאונליין.');

@@ -23,6 +23,7 @@ export interface SystemInfo {
     backup_retention_count: number;
     automatic_backup_enabled: boolean;
     lock_when_unattended: boolean;
+    automatic_sync_enabled: boolean;
   };
 }
 
@@ -530,7 +531,11 @@ export const api = {
     request<SystemInfo>('/api/v1/system/info', signal ? { signal } : undefined),
 
   /** Administrators only; the service refuses it for anyone else. */
-  updateSettings: (body: { lockWhenUnattended?: boolean }) =>
+  updateSettings: (body: {
+    lockWhenUnattended?: boolean;
+    automaticSyncEnabled?: boolean;
+    automaticBackupEnabled?: boolean;
+  }) =>
     request<{ settings: SystemInfo['settings'] }>('/api/v1/system/settings', {
       method: 'PATCH',
       body: JSON.stringify(body),

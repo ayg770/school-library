@@ -23,7 +23,16 @@ import { parseInput } from '../http.js';
  */
 const settingsBody = z.object({
   lockWhenUnattended: z.boolean().optional(),
+  automaticSyncEnabled: z.boolean().optional(),
+  automaticBackupEnabled: z.boolean().optional(),
 });
+
+/** The settings this route may write, and the keys they are stored under. */
+const EDITABLE = {
+  lockWhenUnattended: 'lock_when_unattended',
+  automaticSyncEnabled: 'automatic_sync_enabled',
+  automaticBackupEnabled: 'automatic_backup_enabled',
+} as const;
 
 export interface SystemInfoResponse {
   readonly appVersion: string;
@@ -96,18 +105,20 @@ export function registerSystemRoutes(app: FastifyInstance, context: AppContext):
   app.patch('/api/v1/system/settings', async (request, reply) => {
     const body = parseInput(settingsBody, request.body, 'הגדרות');
 
-    if (body.lockWhenUnattended !== undefined) {
-      writeSetting(context.db, 'lock_when_unattended', body.lockWhenUnattended);
+    for (const [field, key] of Object.entries(EDITABLE) as Array<
+      [keyof typeof EDITABLE, (typeof EDITABLE)[keyof typeof EDITABLE]]
+    >) {
+      const value = body[field];
+      if (value === undefined) continue;
+
+      writeSetting(context.db, key, value);
       recordAudit(context.db, {
         action: 'settings.changed',
         entityType: 'settings',
-        entityId: 'lock_when_unattended',
+        entityId: key,
         // The audit's own user column holds a row id, which a route does not
         // have; the username is what a person reading this would look for.
-        newData: {
-          lockWhenUnattended: body.lockWhenUnattended,
-          byUser: request.staffUser?.username ?? null,
-        },
+        newData: { [key]: value, byUser: request.staffUser?.username ?? null },
       });
     }
 
